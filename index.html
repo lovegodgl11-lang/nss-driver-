@@ -89,10 +89,14 @@
         <div id="trip-controls" class="bg-white p-6 rounded-xl shadow-sm text-center">
             <h2 id="trip-status" class="text-xl font-bold mb-4 text-gray-800">Trip is not active.</h2>
             <p id="bus-info" class="text-gray-500 mb-6">Loading bus details...</p>
-            <div class="flex flex-col md:flex-row gap-4 justify-center">
-                <button id="start-trip-btn" class="w-full md:w-auto py-4 px-8 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg text-lg">Start Trip</button>
-                <button id="end-trip-btn" class="w-full md:w-auto py-4 px-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-lg hidden">End Trip</button>
-                <button id="scan-qr-btn" class="w-full md:w-auto py-4 px-8 bg-gray-700 hover:bg-gray-800 text-white font-bold rounded-lg text-lg hidden">Scan Student QR</button>
+            <div id="start-trip-options" class="flex flex-col md:flex-row gap-4 justify-center">
+                <button id="start-pickup-trip-btn" class="w-full md:w-auto py-4 px-8 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg text-lg">Start Pickup Trip (to School)</button>
+                <button id="start-drop-trip-btn" class="w-full md:w-auto py-4 px-8 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-lg">Start Drop Trip (to Home)</button>
+            </div>
+            <div id="active-trip-options" class="hidden flex flex-col md:flex-row gap-4 justify-center">
+                <button id="scan-qr-btn" class="w-full md:w-auto py-4 px-8 bg-gray-700 hover:bg-gray-800 text-white font-bold rounded-lg text-lg">Scan Student QR</button>
+                <button id="board-all-btn" class="w-full md:w-auto py-4 px-8 bg-yellow-500 hover:bg-yellow-600 text-white font-bold rounded-lg text-lg hidden">Board All Students</button>
+                <button id="end-trip-btn" class="w-full md:w-auto py-4 px-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-lg">End Trip</button>
             </div>
              <div id="manual-status-controls" class="mt-6 flex gap-4 justify-center hidden">
                 <button id="on-way-btn" class="py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent">On Way</button>
@@ -100,6 +104,13 @@
             </div>
         </div>
         
+        <div id="trip-dashboard-section" class="mt-8 hidden">
+            <h2 class="text-xl font-bold mb-4">Live Trip Dashboard</h2>
+            <div id="trip-dashboard-content" class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <!-- Dashboard content will be injected here -->
+            </div>
+        </div>
+
         <div id="announcement-section" class="mt-8 bg-white p-6 rounded-xl shadow-sm hidden">
             <h2 class="text-xl font-bold mb-4">Send Announcement to Bus</h2>
             <form id="announcement-form" class="flex flex-col md:flex-row gap-4">
@@ -126,13 +137,19 @@
 
     <!-- Modals -->
     <div id="call-modal" class="modal">
-        <div class="modal-content text-center">
-            <div class="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-blue-100 animate-pulse mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-600" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"></path></svg>
+        <div class="modal-content text-center bg-gray-800 text-white p-8 rounded-2xl">
+            <div class="relative mx-auto mb-4 h-32 w-32">
+                <div class="absolute inset-0 rounded-full bg-gray-600 animate-ping opacity-50"></div>
+                <div class="absolute inset-2 rounded-full bg-gray-500 animate-ping opacity-50 delay-500"></div>
+                <div class="relative h-32 w-32 rounded-full bg-gray-700 flex items-center justify-center border-4 border-gray-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 6.375a4.125 4.125 0 1 1 8.25 0 4.125 4.125 0 0 1-8.25 0ZM1.5 19.125a7.125 7.125 0 0 1 14.25 0v.003l-.001.119a.75.75 0 0 1-.363.63 13.067 13.067 0 0 1-6.761 1.873c-2.472 0-4.786-.684-6.76-1.873a.75.75 0 0 1-.364-.63l-.001-.12v-.003Z"></path></svg>
+                </div>
             </div>
-            <h3 id="call-modal-title" class="text-2xl font-bold mb-2">Calling...</h3>
-            <p class="text-gray-500 mb-6">Connecting your call</p>
-            <button class="w-full py-3 bg-red-600 text-white font-semibold rounded-lg" onclick="endCall()">End Call</button>
+            <p class="text-gray-300 text-lg">Ringing</p>
+            <h3 id="call-modal-title" class="text-3xl font-bold mt-1 mb-8">...</h3>
+            <button class="w-20 h-20 flex items-center justify-center mx-auto bg-red-600 text-white font-semibold rounded-full hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-400" onclick="endCall()">
+                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"></path></svg>
+            </button>
         </div>
     </div>
     <div id="chat-modal" class="modal">
@@ -169,7 +186,7 @@
     let currentTripId = null;
     let locationWatcherId = null;
     let html5QrCode;
-    let boardedStudentsListener = null;
+    let activeTripListeners = [];
     let currentChatListener = null;
 
     // --- UTILS ---
@@ -183,23 +200,29 @@
 
     function logout() {
         if (locationWatcherId) navigator.geolocation.clearWatch(locationWatcherId);
+        activeTripListeners.forEach(l => l.ref.off('value', l.callback));
+        activeTripListeners = [];
         sessionStorage.removeItem('loggedInUser');
         driver = null; assignedBus = null; currentTripId = null; myStudents = [];
-        if (boardedStudentsListener) boardedStudentsListener.ref.off('value', boardedStudentsListener.callback);
         if (currentChatListener) currentChatListener.ref.off('value', currentChatListener.callback);
         document.querySelector('main').classList.add('hidden');
         document.getElementById('login-overlay').classList.remove('hidden');
     }
+    
+    function cleanupTripListeners() {
+        activeTripListeners.forEach(l => l.ref.off('value', l.callback));
+        activeTripListeners = [];
+    }
 
     // --- TRIP & LOCATION LOGIC ---
-    async function startTrip() {
+    async function startTrip(tripType) {
         if (!assignedBus) {
             showToast("You are not assigned to a bus. Contact manager.", true);
             return;
         }
 
         const today = new Date().toISOString().split('T')[0];
-        currentTripId = `${today}_${assignedBus.id}`;
+        currentTripId = `${today}_${assignedBus.id}_${tripType}`;
 
         const tripData = {
             id: currentTripId,
@@ -207,7 +230,8 @@
             driverId: driver.id,
             startTime: new Date().toISOString(),
             status: 'active',
-            liveStatus: 'On Way'
+            liveStatus: 'On Way',
+            tripType: tripType // 'pickup' or 'drop'
         };
 
         try {
@@ -232,8 +256,8 @@
                 { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
             );
 
-            updateTripUI(true);
-            setupStudentListListener();
+            updateTripUI(true, tripType);
+            setupTripDataListeners();
             showToast("Trip Started! Location is now being tracked.");
         } catch (error) {
             showToast("Failed to start trip. Check connection.", true);
@@ -244,6 +268,7 @@
     async function endTrip() {
         if (locationWatcherId) navigator.geolocation.clearWatch(locationWatcherId);
         locationWatcherId = null;
+        cleanupTripListeners();
 
         try {
             await Promise.all([
@@ -253,11 +278,6 @@
                 db.ref(`buses/${assignedBus.id}/activeTripId`).remove()
             ]);
             
-            if (boardedStudentsListener) {
-                boardedStudentsListener.ref.off('value', boardedStudentsListener.callback);
-                boardedStudentsListener = null;
-            }
-
             currentTripId = null;
             updateTripUI(false);
             showToast("Trip Ended.");
@@ -284,19 +304,37 @@
         }
     }
 
+    function updateTripUI(isTripActive, tripType = null) {
+        const tripTypeText = tripType === 'pickup' ? 'Morning Pickup Trip is LIVE' : 'Afternoon Drop Trip is LIVE';
+        document.getElementById('trip-status').textContent = isTripActive ? tripTypeText : "Trip is not active";
+        document.getElementById('trip-status').classList.toggle('text-green-600', isTripActive && tripType === 'pickup');
+        document.getElementById('trip-status').classList.toggle('text-blue-600', isTripActive && tripType === 'drop');
 
-    function updateTripUI(isTripActive) {
-        document.getElementById('trip-status').textContent = isTripActive ? "Trip is LIVE" : "Trip is not active";
-        document.getElementById('trip-status').classList.toggle('text-green-600', isTripActive);
-        document.getElementById('start-trip-btn').classList.toggle('hidden', isTripActive);
-        document.getElementById('end-trip-btn').classList.toggle('hidden', !isTripActive);
-        document.getElementById('scan-qr-btn').classList.toggle('hidden', !isTripActive);
+        document.getElementById('start-trip-options').classList.toggle('hidden', isTripActive);
+        document.getElementById('active-trip-options').classList.toggle('hidden', !isTripActive);
         document.getElementById('student-list-section').classList.toggle('hidden', !isTripActive);
         document.getElementById('announcement-section').classList.toggle('hidden', !isTripActive);
         document.getElementById('manual-status-controls').classList.toggle('hidden', !isTripActive);
+        document.getElementById('trip-dashboard-section').classList.toggle('hidden', !isTripActive);
+
+
+        const scanBtn = document.getElementById('scan-qr-btn');
+        const boardAllBtn = document.getElementById('board-all-btn');
         
         if (isTripActive) {
             setBusStatus('On Way');
+            if (tripType === 'drop') {
+                scanBtn.classList.add('hidden');
+                boardAllBtn.classList.remove('hidden');
+                boardAllBtn.disabled = false;
+                boardAllBtn.textContent = 'Board All Students';
+            } else { // pickup trip
+                scanBtn.classList.remove('hidden');
+                boardAllBtn.classList.add('hidden');
+            }
+        } else {
+            scanBtn.classList.remove('hidden');
+            boardAllBtn.classList.add('hidden');
         }
 
         if(!isTripActive) {
@@ -343,35 +381,123 @@
         }
     }
     
-    function setupStudentListListener() {
+    async function dropOffStudent(student) {
         if (!currentTripId) return;
-        const boardedRef = db.ref(`busTrips/${currentTripId}/boardedStudents`);
-        const listenerCallback = snapshot => {
-            const boardedData = snapshot.val() || {};
-            renderMyStudentsList(boardedData);
-        };
 
-        boardedRef.on('value', listenerCallback);
-        boardedStudentsListener = { ref: boardedRef, callback: listenerCallback };
+        const studentRef = db.ref(`busTrips/${currentTripId}/droppedOffStudents/${student.id}`);
+        try {
+            await studentRef.set({
+                name: student.studentName,
+                droppedAt: new Date().toISOString()
+            });
+            showToast(`${student.studentName} marked as dropped off.`);
+        } catch (error) {
+            showToast("Failed to update drop-off status.", true);
+            console.error("Drop Off Error:", error);
+        }
     }
 
-    function renderMyStudentsList(boardedData = {}) {
+    async function boardAllStudents() {
+        if (!currentTripId || myStudents.length === 0) {
+            showToast("No students to board or trip not active.", true);
+            return;
+        }
+
+        const updates = {};
+        const now = new Date().toISOString();
+        myStudents.forEach(student => {
+            updates[`/busTrips/${currentTripId}/boardedStudents/${student.id}`] = {
+                name: student.studentName,
+                boardedAt: now
+            };
+        });
+
+        try {
+            await db.ref().update(updates);
+            showToast(`All ${myStudents.length} students have been boarded.`);
+            const boardAllBtn = document.getElementById('board-all-btn');
+            boardAllBtn.disabled = true;
+            boardAllBtn.textContent = 'All Boarded';
+        } catch (error) {
+            showToast("Failed to board all students.", true);
+            console.error("Board All Error:", error);
+        }
+    }
+    
+    function setupTripDataListeners() {
+        if (!currentTripId) return;
+        
+        cleanupTripListeners();
+
+        const boardedRef = db.ref(`busTrips/${currentTripId}/boardedStudents`);
+        const droppedOffRef = db.ref(`busTrips/${currentTripId}/droppedOffStudents`);
+        const tripTypeRef = db.ref(`busTrips/${currentTripId}/tripType`);
+
+        const updateData = {};
+
+        const onDataChange = () => {
+             renderMyStudentsList(updateData.boardedData, updateData.droppedOffData, updateData.tripType);
+             renderTripDashboard(updateData.boardedData, updateData.droppedOffData, updateData.tripType);
+        };
+
+        const boardedCallback = snapshot => { updateData.boardedData = snapshot.val() || {}; onDataChange(); };
+        const droppedOffCallback = snapshot => { updateData.droppedOffData = snapshot.val() || {}; onDataChange(); };
+        const tripTypeCallback = snapshot => { updateData.tripType = snapshot.val(); onDataChange(); };
+
+        boardedRef.on('value', boardedCallback);
+        droppedOffRef.on('value', droppedOffCallback);
+        tripTypeRef.on('value', tripTypeCallback);
+
+        activeTripListeners.push({ ref: boardedRef, callback: boardedCallback });
+        activeTripListeners.push({ ref: droppedOffRef, callback: droppedOffCallback });
+        activeTripListeners.push({ ref: tripTypeRef, callback: tripTypeCallback });
+    }
+
+    function renderMyStudentsList(boardedData = {}, droppedOffData = {}, tripType) {
         const listEl = document.getElementById('student-list');
         document.getElementById('student-count').textContent = myStudents.length;
 
         if (myStudents.length > 0) {
             listEl.innerHTML = myStudents.map(student => {
                 const isBoarded = !!boardedData[student.id];
-                const boardedTime = isBoarded ? new Date(boardedData[student.id].boardedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                const isDroppedOff = !!droppedOffData[student.id];
+                let statusText, statusColor, actionsHTML;
+                
+                if (tripType === 'drop') {
+                    if (isDroppedOff) {
+                        statusText = `Dropped off at ${new Date(droppedOffData[student.id].droppedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+                        statusColor = 'bg-blue-50';
+                        actionsHTML = `<span class="text-xs py-1 px-3 bg-blue-200 text-blue-800 rounded-full font-semibold">Completed</span>`;
+                    } else if (isBoarded) {
+                        statusText = 'On the way home';
+                        statusColor = 'bg-yellow-50';
+                        actionsHTML = `<button onclick='dropOffStudent(${JSON.stringify(student)})' class="text-xs py-1 px-3 bg-blue-500 text-white rounded-full font-bold hover:bg-blue-600">Drop Off</button>`;
+                    } else {
+                        statusText = 'Not on bus (absent/half-day)';
+                        statusColor = 'bg-gray-100';
+                        actionsHTML = ``;
+                    }
+                } else { // Pickup
+                    if (isBoarded) {
+                        statusText = `Boarded at ${new Date(boardedData[student.id].boardedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+                        statusColor = 'bg-green-50';
+                        actionsHTML = `<span class="text-xs py-1 px-3 bg-green-200 text-green-800 rounded-full font-semibold">On Bus</span>`;
+                    } else {
+                        statusText = 'Waiting for pickup';
+                        statusColor = 'bg-gray-50';
+                        actionsHTML = `<button onclick="setEtaForStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-blue-100 text-blue-700 rounded-full font-semibold hover:bg-blue-200">Set ETA</button>`;
+                    }
+                }
+
                 return `
-                    <li class="p-3 border rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-3 ${isBoarded ? 'bg-green-50' : 'bg-gray-50'}">
+                    <li class="p-3 border rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-3 ${statusColor}">
                         <div>
                             <p class="font-bold">${student.studentName}</p>
-                            <p class="text-sm text-gray-500">${isBoarded ? `Boarded at ${boardedTime}` : 'Waiting for pickup'}</p>
+                            <p class="text-sm text-gray-500">${statusText}</p>
                         </div>
-                        <div class="flex gap-2 flex-wrap">
-                            <button onclick="setEtaForStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-blue-100 text-blue-700 rounded-full font-semibold hover:bg-blue-200">Set ETA</button>
-                            <button onclick="openChatWithStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-gray-200 rounded-full font-semibold hover:bg-gray-300">Message</button>
+                        <div class="flex gap-2 flex-wrap items-center">
+                            ${actionsHTML}
+                            <button onclick="openChatWithStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-gray-200 rounded-full font-semibold hover:bg-gray-300">Msg</button>
                             <button onclick="callStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-gray-200 rounded-full font-semibold hover:bg-gray-300">Call</button>
                         </div>
                     </li>
@@ -381,6 +507,46 @@
             listEl.innerHTML = `<li class="text-center text-gray-500">No students assigned to this bus.</li>`;
         }
     }
+    
+    function renderTripDashboard(boardedData = {}, droppedOffData = {}, tripType) {
+        const container = document.getElementById('trip-dashboard-content');
+        if (!container) return;
+        
+        const boardedCount = Object.keys(boardedData).length;
+        const droppedOffCount = Object.keys(droppedOffData).length;
+        
+        let stats = [];
+
+        if (tripType === 'pickup') {
+            const totalAssigned = myStudents.length;
+            const pendingCount = totalAssigned - boardedCount;
+            stats = [
+                { label: 'Total Assigned', value: totalAssigned, color: 'text-gray-800', bg: 'bg-gray-100' },
+                { label: 'Picked Up', value: boardedCount, color: 'text-green-800', bg: 'bg-green-100' },
+                { label: 'Pending Pickup', value: pendingCount, color: 'text-yellow-800', bg: 'bg-yellow-100' }
+            ];
+        } else if (tripType === 'drop') {
+            const totalToDrop = boardedCount;
+            const pendingDrop = totalToDrop - droppedOffCount;
+             stats = [
+                { label: 'Total on Bus', value: totalToDrop, color: 'text-gray-800', bg: 'bg-gray-100' },
+                { label: 'Dropped Off', value: droppedOffCount, color: 'text-blue-800', bg: 'bg-blue-100' },
+                { label: 'Pending Drop-off', value: pendingDrop, color: 'text-yellow-800', bg: 'bg-yellow-100' }
+            ];
+        }
+
+        if (stats.length > 0) {
+            container.innerHTML = stats.map(stat => `
+                <div class="p-4 rounded-lg ${stat.bg}">
+                    <p class="text-sm font-bold ${stat.color}">${stat.label}</p>
+                    <p class="text-4xl font-extrabold ${stat.color}">${stat.value}</p>
+                </div>
+            `).join('') + `<div class="col-span-2 md:col-span-1 p-4 rounded-lg bg-red-100"><p class="text-sm font-bold text-red-800">SOS / Emergency</p><p class="text-4xl font-extrabold text-red-800">CALL</p></div>`;
+        } else {
+            container.innerHTML = '';
+        }
+    }
+
     
     // --- ETA & COMMUNICATION ---
     function endCall() {
@@ -409,7 +575,7 @@
     function callStudent(studentId, studentName) {
         const modal = document.getElementById('call-modal');
         const sound = document.getElementById('call-sound');
-        document.getElementById('call-modal-title').textContent = `Calling ${studentName}...`;
+        document.getElementById('call-modal-title').textContent = `${studentName}`;
         sound.play().catch(e => console.error("Audio play failed:", e));
         modal.classList.add('active');
     }
@@ -476,14 +642,17 @@
                 myStudents = allStudents.filter(s => s.transportInfo && s.transportInfo.busId === assignedBus.id);
             } else {
                 document.getElementById('bus-info').textContent = "Not assigned to any bus.";
-                document.getElementById('start-trip-btn').disabled = true;
+                document.getElementById('start-pickup-trip-btn').disabled = true;
+                document.getElementById('start-drop-trip-btn').disabled = true;
             }
             
             // Event Listeners
-            document.getElementById('start-trip-btn').addEventListener('click', startTrip);
+            document.getElementById('start-pickup-trip-btn').addEventListener('click', () => startTrip('pickup'));
+            document.getElementById('start-drop-trip-btn').addEventListener('click', () => startTrip('drop'));
             document.getElementById('end-trip-btn').addEventListener('click', endTrip);
             document.getElementById('on-way-btn').addEventListener('click', () => setBusStatus('On Way'));
             document.getElementById('stop-traffic-btn').addEventListener('click', () => setBusStatus('Stopped in Traffic'));
+            document.getElementById('board-all-btn').addEventListener('click', boardAllStudents);
 
             document.getElementById('scan-qr-btn').addEventListener('click', () => {
                 document.getElementById('qr-reader-container').style.display = 'flex';
@@ -570,5 +739,6 @@
     });
 
 </script>
+
 
 <script src="./script.js"></script></body></html>
