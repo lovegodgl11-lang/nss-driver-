@@ -103,7 +103,6 @@
             </div>
             <div id="active-trip-options" class="hidden flex flex-col md:flex-row gap-4 justify-center">
                 <button id="scan-qr-btn" class="w-full md:w-auto py-4 px-8 bg-gray-700 hover:bg-gray-800 text-white font-bold rounded-lg text-lg">Scan Student QR</button>
-                <button id="board-all-btn" class="w-full md:w-auto py-4 px-8 bg-yellow-500 hover:bg-yellow-600 text-white font-bold rounded-lg text-lg hidden">Board All Students</button>
                 <button id="end-trip-btn" class="w-full md:w-auto py-4 px-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-lg">End Trip</button>
             </div>
              <div id="manual-status-controls" class="mt-6 flex gap-4 justify-center hidden">
@@ -334,25 +333,9 @@
         document.getElementById('manual-status-controls').classList.toggle('hidden', !isTripActive);
         document.getElementById('trip-dashboard-section').classList.toggle('hidden', !isTripActive);
 
-
-        const scanBtn = document.getElementById('scan-qr-btn');
-        const boardAllBtn = document.getElementById('board-all-btn');
-        
         if (isTripActive) {
             setBusStatus('On Way');
-            scanBtn.classList.remove('hidden');
-            if (tripType === 'drop') {
-                boardAllBtn.classList.remove('hidden');
-                boardAllBtn.disabled = false;
-                boardAllBtn.textContent = 'Board All Students';
-            } else { // pickup trip
-                boardAllBtn.classList.add('hidden');
-            }
         } else {
-            boardAllBtn.classList.add('hidden');
-        }
-
-        if(!isTripActive) {
             document.getElementById('student-list').innerHTML = `<li class="text-center text-gray-500">Trip not active.</li>`;
             document.getElementById('student-count').textContent = '0';
         }
@@ -360,7 +343,7 @@
 
 
     // --- QR SCANNER & ATTENDANCE ---
-    function onScanSuccess(decodedText, decodedResult) {
+    async function onScanSuccess(decodedText, decodedResult) {
         html5QrCode.stop().then(() => {
             document.getElementById('qr-reader-container').style.display = 'none';
         }).catch(err => console.log("Failed to stop scanner", err));
@@ -369,10 +352,18 @@
         const student = allStudents.find(s => s.id === studentId);
         
         if (student) {
-            if (currentTripType === 'pickup') {
+             if (currentTripType === 'pickup') {
                 markStudentAsBoarded(student);
-            } else { // drop trip
-                dropOffStudent(student);
+            } else if (currentTripType === 'drop') {
+                const boardedStudentsRef = db.ref(`busTrips/${currentTripId}/boardedStudents/${student.id}`);
+                const snapshot = await boardedStudentsRef.once('value');
+                if (snapshot.exists()) {
+                    // Already boarded, so this is a drop-off scan
+                    dropOffStudent(student);
+                } else {
+                    // Not boarded yet, so this is a boarding scan (at school)
+                    markStudentAsBoarded(student);
+                }
             }
         } else {
             showToast(`QR Code invalid. Student not found.`, true);
@@ -386,6 +377,7 @@
             showToast("Cannot mark attendance, trip is not active.", true);
             return;
         }
+        const actionText = currentTripType === 'drop' ? 'boarded for drop-off' : 'boarded for pickup';
 
         const studentRef = db.ref(`busTrips/${currentTripId}/boardedStudents/${student.id}`);
         try {
@@ -393,7 +385,7 @@
                 name: student.studentName,
                 boardedAt: new Date().toISOString()
             });
-            showToast(`${student.studentName} successfully boarded!`);
+            showToast(`${student.studentName} successfully ${actionText}!`);
         } catch (error) {
             showToast("Failed to save attendance. Check connection.", true);
             console.error("Mark Boarded Error:", error);
@@ -416,33 +408,6 @@
         }
     }
 
-    async function boardAllStudents() {
-        if (!currentTripId || myStudents.length === 0) {
-            showToast("No students to board or trip not active.", true);
-            return;
-        }
-
-        const updates = {};
-        const now = new Date().toISOString();
-        myStudents.forEach(student => {
-            updates[`/busTrips/${currentTripId}/boardedStudents/${student.id}`] = {
-                name: student.studentName,
-                boardedAt: now
-            };
-        });
-
-        try {
-            await db.ref().update(updates);
-            showToast(`All ${myStudents.length} students have been boarded.`);
-            const boardAllBtn = document.getElementById('board-all-btn');
-            boardAllBtn.disabled = true;
-            boardAllBtn.textContent = 'All Boarded';
-        } catch (error) {
-            showToast("Failed to board all students.", true);
-            console.error("Board All Error:", error);
-        }
-    }
-    
     function setupTripDataListeners() {
         if (!currentTripId) return;
         
@@ -488,14 +453,13 @@
                         statusColor = 'bg-blue-50';
                         actionsHTML = `<span class="text-xs py-1 px-3 bg-blue-200 text-blue-800 rounded-full font-semibold">Completed</span>`;
                     } else if (isBoarded) {
-                        statusText = 'On the way home';
+                        statusText = 'On Bus, heading home';
                         statusColor = 'bg-yellow-50';
-                        actionsHTML = `<button onclick='dropOffStudent(${JSON.stringify(student)})' class="text-xs py-1 px-3 bg-blue-500 text-white rounded-full font-bold hover:bg-blue-600">Drop Off</button>
-                                       <button onclick="setEtaForStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-blue-100 text-blue-700 rounded-full font-semibold hover:bg-blue-200">Set ETA</button>`;
+                         actionsHTML = `<button onclick="setEtaForStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-blue-100 text-blue-700 rounded-full font-semibold hover:bg-blue-200">Set ETA</button>`;
                     } else {
-                        statusText = 'Not on bus (absent/half-day)';
+                        statusText = 'Waiting to board at school';
                         statusColor = 'bg-gray-100';
-                        actionsHTML = ``;
+                        actionsHTML = `<span class="text-xs py-1 px-3 bg-gray-200 text-gray-700 rounded-full font-semibold">Not Boarded</span>`;
                     }
                 } else { // Pickup
                     if (isBoarded) {
@@ -545,12 +509,13 @@
                 { label: 'Pending Pickup', value: pendingCount, color: 'text-yellow-800', bg: 'bg-yellow-100' }
             ];
         } else if (tripType === 'drop') {
-            const totalToDrop = boardedCount;
-            const pendingDrop = totalToDrop - droppedOffCount;
+            const totalToDrop = myStudents.length; // All assigned students are potential drop-offs
+            const pendingBoarding = totalToDrop - boardedCount;
+            const pendingDrop = boardedCount - droppedOffCount;
              stats = [
-                { label: 'Total on Bus', value: totalToDrop, color: 'text-gray-800', bg: 'bg-gray-100' },
-                { label: 'Dropped Off', value: droppedOffCount, color: 'text-blue-800', bg: 'bg-blue-100' },
-                { label: 'Pending Drop-off', value: pendingDrop, color: 'text-yellow-800', bg: 'bg-yellow-100' }
+                { label: 'To Board', value: pendingBoarding, color: 'text-gray-800', bg: 'bg-gray-100' },
+                { label: 'On Bus', value: pendingDrop, color: 'text-yellow-800', bg: 'bg-yellow-100' },
+                { label: 'Dropped Off', value: droppedOffCount, color: 'text-blue-800', bg: 'bg-blue-100' }
             ];
         }
 
@@ -717,7 +682,6 @@
             document.getElementById('end-trip-btn').addEventListener('click', endTrip);
             document.getElementById('on-way-btn').addEventListener('click', () => setBusStatus('On Way'));
             document.getElementById('stop-traffic-btn').addEventListener('click', () => setBusStatus('Stopped in Traffic'));
-            document.getElementById('board-all-btn').addEventListener('click', boardAllStudents);
 
             document.getElementById('scan-qr-btn').addEventListener('click', () => {
                 document.getElementById('qr-reader-container').style.display = 'flex';
