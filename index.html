@@ -83,7 +83,15 @@
                 <h1 class="text-2xl md:text-3xl font-bold">Driver Dashboard</h1>
                 <p id="driver-info" class="text-gray-600"></p>
             </div>
-            <button id="logout-btn" class="py-2 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg">Logout</button>
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <button id="notification-bell" class="relative p-2 rounded-full hover:bg-gray-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-gray-600"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"></path></svg>
+                        <span id="notification-count" class="absolute top-1 right-1 bg-red-500 text-white rounded-full flex items-center justify-center hidden" style="width: 1rem; height: 1rem; font-size: 0.625rem; line-height: 1rem;">0</span>
+                    </button>
+                </div>
+                <button id="logout-btn" class="py-2 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg">Logout</button>
+            </div>
         </header>
 
         <div id="trip-controls" class="bg-white p-6 rounded-xl shadow-sm text-center">
@@ -100,7 +108,7 @@
             </div>
              <div id="manual-status-controls" class="mt-6 flex gap-4 justify-center hidden">
                 <button id="on-way-btn" class="py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent">On Way</button>
-                <button id="stop-traffic-btn" class="py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent">Stop in Traffic</button>
+                <button id="stop-traffic-btn" class="py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent">Stop in Traffic 🚦</button>
             </div>
         </div>
         
@@ -145,11 +153,16 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 6.375a4.125 4.125 0 1 1 8.25 0 4.125 4.125 0 0 1-8.25 0ZM1.5 19.125a7.125 7.125 0 0 1 14.25 0v.003l-.001.119a.75.75 0 0 1-.363.63 13.067 13.067 0 0 1-6.761 1.873c-2.472 0-4.786-.684-6.76-1.873a.75.75 0 0 1-.364-.63l-.001-.12v-.003Z"></path></svg>
                 </div>
             </div>
-            <p class="text-gray-300 text-lg">Ringing</p>
+            <p class="text-gray-300 text-lg">Incoming Call</p>
             <h3 id="call-modal-title" class="text-3xl font-bold mt-1 mb-8">...</h3>
-            <button class="w-20 h-20 flex items-center justify-center mx-auto bg-red-600 text-white font-semibold rounded-full hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-400" onclick="endCall()">
-                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"></path></svg>
-            </button>
+            <div class="flex justify-center gap-6">
+                 <button id="call-answer-btn" class="w-20 h-20 flex items-center justify-center bg-green-600 text-white font-semibold rounded-full hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"></path></svg>
+                </button>
+                <button id="call-decline-btn" class="w-20 h-20 flex items-center justify-center bg-red-600 text-white font-semibold rounded-full hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-400">
+                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10 transform -rotate-45"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"></path></svg>
+                </button>
+            </div>
         </div>
     </div>
     <div id="chat-modal" class="modal">
@@ -184,10 +197,12 @@
     let allStudents = [];
     let myStudents = [];
     let currentTripId = null;
+    let currentTripType = null;
     let locationWatcherId = null;
     let html5QrCode;
     let activeTripListeners = [];
     let currentChatListener = null;
+    let incomingCallRef = null;
 
     // --- UTILS ---
     function showToast(message, isError = false) {
@@ -200,7 +215,7 @@
 
     function logout() {
         if (locationWatcherId) navigator.geolocation.clearWatch(locationWatcherId);
-        activeTripListeners.forEach(l => l.ref.off('value', l.callback));
+        activeTripListeners.forEach(l => l.ref.off(l.type, l.callback));
         activeTripListeners = [];
         sessionStorage.removeItem('loggedInUser');
         driver = null; assignedBus = null; currentTripId = null; myStudents = [];
@@ -210,7 +225,7 @@
     }
     
     function cleanupTripListeners() {
-        activeTripListeners.forEach(l => l.ref.off('value', l.callback));
+        activeTripListeners.forEach(l => l.ref.off(l.type, l.callback));
         activeTripListeners = [];
     }
 
@@ -223,6 +238,7 @@
 
         const today = new Date().toISOString().split('T')[0];
         currentTripId = `${today}_${assignedBus.id}_${tripType}`;
+        currentTripType = tripType;
 
         const tripData = {
             id: currentTripId,
@@ -279,6 +295,7 @@
             ]);
             
             currentTripId = null;
+            currentTripType = null;
             updateTripUI(false);
             showToast("Trip Ended.");
         } catch (error) {
@@ -323,17 +340,15 @@
         
         if (isTripActive) {
             setBusStatus('On Way');
+            scanBtn.classList.remove('hidden');
             if (tripType === 'drop') {
-                scanBtn.classList.add('hidden');
                 boardAllBtn.classList.remove('hidden');
                 boardAllBtn.disabled = false;
                 boardAllBtn.textContent = 'Board All Students';
             } else { // pickup trip
-                scanBtn.classList.remove('hidden');
                 boardAllBtn.classList.add('hidden');
             }
         } else {
-            scanBtn.classList.remove('hidden');
             boardAllBtn.classList.add('hidden');
         }
 
@@ -354,7 +369,11 @@
         const student = allStudents.find(s => s.id === studentId);
         
         if (student) {
-            markStudentAsBoarded(student);
+            if (currentTripType === 'pickup') {
+                markStudentAsBoarded(student);
+            } else { // drop trip
+                dropOffStudent(student);
+            }
         } else {
             showToast(`QR Code invalid. Student not found.`, true);
         }
@@ -471,7 +490,8 @@
                     } else if (isBoarded) {
                         statusText = 'On the way home';
                         statusColor = 'bg-yellow-50';
-                        actionsHTML = `<button onclick='dropOffStudent(${JSON.stringify(student)})' class="text-xs py-1 px-3 bg-blue-500 text-white rounded-full font-bold hover:bg-blue-600">Drop Off</button>`;
+                        actionsHTML = `<button onclick='dropOffStudent(${JSON.stringify(student)})' class="text-xs py-1 px-3 bg-blue-500 text-white rounded-full font-bold hover:bg-blue-600">Drop Off</button>
+                                       <button onclick="setEtaForStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-blue-100 text-blue-700 rounded-full font-semibold hover:bg-blue-200">Set ETA</button>`;
                     } else {
                         statusText = 'Not on bus (absent/half-day)';
                         statusColor = 'bg-gray-100';
@@ -498,7 +518,6 @@
                         <div class="flex gap-2 flex-wrap items-center">
                             ${actionsHTML}
                             <button onclick="openChatWithStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-gray-200 rounded-full font-semibold hover:bg-gray-300">Msg</button>
-                            <button onclick="callStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-gray-200 rounded-full font-semibold hover:bg-gray-300">Call</button>
                         </div>
                     </li>
                 `;
@@ -555,6 +574,10 @@
         sound.pause();
         sound.currentTime = 0;
         modal.classList.remove('active');
+        if (incomingCallRef) {
+            incomingCallRef.remove();
+            incomingCallRef = null;
+        }
     }
 
     async function setEtaForStudent(studentId, studentName) {
@@ -570,14 +593,6 @@
         } else if (minutes !== null) {
             showToast('Please enter a valid number of minutes.', true);
         }
-    }
-
-    function callStudent(studentId, studentName) {
-        const modal = document.getElementById('call-modal');
-        const sound = document.getElementById('call-sound');
-        document.getElementById('call-modal-title').textContent = `${studentName}`;
-        sound.play().catch(e => console.error("Audio play failed:", e));
-        modal.classList.add('active');
     }
 
     const chatCallback = (snapshot) => {
@@ -617,6 +632,54 @@
         });
     }
 
+    function setupCallAndMessageListeners(driverId) {
+        // Listen for incoming calls
+        const callsRef = db.ref(`calls/${driverId}`);
+        callsRef.on('child_added', (snapshot) => {
+            const callData = snapshot.val();
+            incomingCallRef = snapshot.ref;
+
+            const modal = document.getElementById('call-modal');
+            const sound = document.getElementById('call-sound');
+            document.getElementById('call-modal-title').textContent = callData.fromName;
+            sound.play().catch(e => console.error("Call sound failed:", e));
+            modal.classList.add('active');
+
+            document.getElementById('call-answer-btn').onclick = () => {
+                endCall();
+                openChatWithStudent(callData.from, callData.fromName);
+            };
+            document.getElementById('call-decline-btn').onclick = () => {
+                endCall();
+            };
+        });
+        
+        // Listen for new messages for notifications
+        db.ref('chats').on('value', (snapshot) => {
+            const allChats = snapshot.val() || {};
+            let unreadCount = 0;
+            const notificationCountEl = document.getElementById('notification-count');
+            
+            Object.keys(allChats).forEach(chatId => {
+                if(chatId.startsWith(driverId) || chatId.endsWith(driverId)) {
+                    const messages = Object.values(allChats[chatId]);
+                    const lastMessage = messages[messages.length - 1];
+                    if(lastMessage && lastMessage.senderId !== driverId) {
+                       // A simple logic: just count chats with last message from others
+                       // A more complex logic would involve read receipts
+                       unreadCount++;
+                    }
+                }
+            });
+            
+            if (unreadCount > 0) {
+                notificationCountEl.textContent = unreadCount;
+                notificationCountEl.classList.remove('hidden');
+            } else {
+                notificationCountEl.classList.add('hidden');
+            }
+        });
+    }
 
     // --- APP FLOW ---
     async function runApp(loggedInUser) {
@@ -645,6 +708,8 @@
                 document.getElementById('start-pickup-trip-btn').disabled = true;
                 document.getElementById('start-drop-trip-btn').disabled = true;
             }
+            
+            setupCallAndMessageListeners(driver.id);
             
             // Event Listeners
             document.getElementById('start-pickup-trip-btn').addEventListener('click', () => startTrip('pickup'));
