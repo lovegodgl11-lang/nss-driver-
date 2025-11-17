@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Nss drive </title><meta name="title" content="Nss drive "><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Portal - Navrose Smart School</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .form-input, .form-textarea {
+            width: 100%; padding: 0.75rem; border: 1px solid #e5e7eb;
+            border-radius: 0.5rem; font-size: 1rem; background-color: #ffffff;
+        }
+        #toast {
+            position: fixed; bottom: 1.5rem; right: 1.5rem; background-color: #1f2937; color: white;
+            padding: 0.75rem 1.25rem; border-radius: 0.5rem; z-index: 1200; opacity: 0;
+            transition: opacity .3s ease, transform .3s ease; transform: translateY(20px);
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+         #qr-reader-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 1000;
+        }
+        #qr-reader { border: 2px solid #fff; border-radius: 0.5rem; width: 90%; max-width: 400px; }
+        
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5); display: none;
+            justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal.active { display: flex; }
+        .modal-content { background-color: white; padding: 2rem; border-radius: 1rem; width: 90%; max-width: 450px; }
+
+        #chat-modal .modal-content {
+            height: 70vh; padding: 0; display: flex; flex-direction: column;
+        }
+        #chat-header { padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; font-weight: 700; }
+        #chat-messages { flex-grow: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; }
+        .chat-bubble { max-width: 80%; padding: 0.5rem 1rem; border-radius: 1rem; margin-bottom: 0.5rem; }
+        .chat-bubble.sent { background-color: #2563eb; color: white; align-self: flex-end; border-bottom-right-radius: 0.25rem; }
+        .chat-bubble.received { background-color: #e5e7eb; color: #1f2937; align-self: flex-start; border-bottom-left-radius: 0.25rem; }
+        #chat-form { padding: 1rem; border-top: 1px solid #e5e7eb; display: flex; gap: 0.5rem; }
+    </style>
+
+
+
+    <div id="login-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm p-8 space-y-6 bg-white rounded-2xl shadow-lg">
+            <div class="text-center">
+                <h1 class="text-2xl font-bold">Bus Driver Portal</h1>
+                <p class="text-gray-500">Trip &amp; Attendance Login</p>
+            </div>
+            <form id="driver-login-form" class="space-y-4">
+                <div>
+                    <label for="driver-mobile" class="block text-sm font-medium text-gray-700">Mobile No.</label>
+                    <input type="tel" id="driver-mobile" class="form-input mt-1" required="">
+                </div>
+                <div>
+                    <label for="driver-password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="driver-password" class="form-input mt-1" required="">
+                </div>
+                <div class="pt-2">
+                     <button type="submit" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <main class="container mx-auto p-4 md:p-8 hidden">
+        <header class="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold">Driver Dashboard</h1>
+                <p id="driver-info" class="text-gray-600"></p>
+            </div>
+            <button id="logout-btn" class="py-2 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg">Logout</button>
+        </header>
+
+        <div id="trip-controls" class="bg-white p-6 rounded-xl shadow-sm text-center">
+            <h2 id="trip-status" class="text-xl font-bold mb-4 text-gray-800">Trip is not active.</h2>
+            <p id="bus-info" class="text-gray-500 mb-6">Loading bus details...</p>
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button id="start-trip-btn" class="w-full md:w-auto py-4 px-8 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg text-lg">Start Trip</button>
+                <button id="end-trip-btn" class="w-full md:w-auto py-4 px-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-lg hidden">End Trip</button>
+                <button id="scan-qr-btn" class="w-full md:w-auto py-4 px-8 bg-gray-700 hover:bg-gray-800 text-white font-bold rounded-lg text-lg hidden">Scan Student QR</button>
+            </div>
+             <div id="manual-status-controls" class="mt-6 flex gap-4 justify-center hidden">
+                <button id="on-way-btn" class="py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent">On Way</button>
+                <button id="stop-traffic-btn" class="py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent">Stop in Traffic</button>
+            </div>
+        </div>
+        
+        <div id="announcement-section" class="mt-8 bg-white p-6 rounded-xl shadow-sm hidden">
+            <h2 class="text-xl font-bold mb-4">Send Announcement to Bus</h2>
+            <form id="announcement-form" class="flex flex-col md:flex-row gap-4">
+                <textarea id="announcement-message" class="form-textarea flex-grow" placeholder="e.g., Stuck in traffic, will be 15 mins late." required="" rows="2"></textarea>
+                <button type="submit" class="py-3 px-6 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg">Send with Voice</button>
+            </form>
+        </div>
+
+        <div id="student-list-section" class="mt-8 bg-white p-6 rounded-xl shadow-sm hidden">
+            <h2 class="text-xl font-bold mb-4">Assigned Students (<span id="student-count">0</span>)</h2>
+            <ul id="student-list" class="space-y-3">
+                <li class="text-center text-gray-500">No students have boarded yet.</li>
+            </ul>
+        </div>
+    </main>
+    
+    <div id="qr-reader-container">
+        <div id="qr-reader"></div>
+        <p id="qr-scan-result" class="text-white mt-4 font-semibold"></p>
+        <button id="close-scanner-btn" class="mt-4 py-2 px-6 bg-white text-black font-semibold rounded-lg">Close Scanner</button>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- Modals -->
+    <div id="call-modal" class="modal"><div class="modal-content text-center"><h3 id="call-modal-title" class="text-2xl font-bold mb-4">Calling...</h3><button class="mt-4 w-full py-3 bg-red-600 text-white font-semibold rounded-lg" onclick="document.getElementById('call-modal').classList.remove('active')">End Call</button></div></div>
+    <div id="chat-modal" class="modal">
+        <div class="modal-content">
+            <div id="chat-header" class="flex justify-between items-center">
+                 <span id="chat-header-title"></span>
+                 <button type="button" onclick="document.getElementById('chat-modal').classList.remove('active')" class="p-2 rounded-full hover:bg-gray-100 -mr-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-gray-700">
+                        <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="chat-messages"></div>
+            <form id="chat-form">
+                <input type="text" id="chat-input" class="form-input flex-grow" placeholder="Type a message..." required="">
+                <button type="submit" class="bg-blue-600 text-white p-3 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"><path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z"></path></svg></button>
+            </form>
+        </div>
+    </div>
+
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyD7gB7FbMFtG1k1vJGVI3XVCyCUNeZIC7M",
+        databaseURL: "https://smart-school-e9f86-default-rtdb.asia-southeast1.firebasedatabase.app",
+    };
+
+    let db;
+    let driver = null;
+    let assignedBus = null;
+    let allStudents = [];
+    let myStudents = [];
+    let currentTripId = null;
+    let locationWatcherId = null;
+    let html5QrCode;
+    let boardedStudentsListener = null;
+    let currentChatListener = null;
+
+    // --- UTILS ---
+    function showToast(message, isError = false) {
+        const t = document.getElementById('toast');
+        t.textContent = message;
+        t.style.backgroundColor = isError ? '#ef4444' : '#1f2937';
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 4000);
+    }
+
+    function logout() {
+        if (locationWatcherId) navigator.geolocation.clearWatch(locationWatcherId);
+        sessionStorage.removeItem('loggedInUser');
+        driver = null; assignedBus = null; currentTripId = null; myStudents = [];
+        if (boardedStudentsListener) boardedStudentsListener.ref.off('value', boardedStudentsListener.callback);
+        if (currentChatListener) currentChatListener.ref.off('value', currentChatListener.callback);
+        document.querySelector('main').classList.add('hidden');
+        document.getElementById('login-overlay').classList.remove('hidden');
+    }
+
+    // --- TRIP & LOCATION LOGIC ---
+    async function startTrip() {
+        if (!assignedBus) {
+            showToast("You are not assigned to a bus. Contact manager.", true);
+            return;
+        }
+
+        const today = new Date().toISOString().split('T')[0];
+        currentTripId = `${today}_${assignedBus.id}`;
+
+        const tripData = {
+            id: currentTripId,
+            busId: assignedBus.id,
+            driverId: driver.id,
+            startTime: new Date().toISOString(),
+            status: 'active',
+            liveStatus: 'On Way'
+        };
+
+        try {
+            await Promise.all([
+                db.ref(`busTrips/${currentTripId}`).set(tripData),
+                db.ref(`buses/${assignedBus.id}/activeTripId`).set(currentTripId)
+            ]);
+
+            locationWatcherId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    db.ref(`busLocations/${assignedBus.id}`).set({
+                        lat: latitude,
+                        lng: longitude,
+                        timestamp: Date.now()
+                    });
+                },
+                (error) => {
+                    showToast("Location access denied or failed.", true);
+                    console.error("Geolocation Error:", error);
+                },
+                { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+            );
+
+            updateTripUI(true);
+            setupStudentListListener();
+            showToast("Trip Started! Location is now being tracked.");
+        } catch (error) {
+            showToast("Failed to start trip. Check connection.", true);
+            console.error("Start Trip Error:", error);
+        }
+    }
+
+    async function endTrip() {
+        if (locationWatcherId) navigator.geolocation.clearWatch(locationWatcherId);
+        locationWatcherId = null;
+
+        try {
+            await Promise.all([
+                db.ref(`busTrips/${currentTripId}/status`).set('ended'),
+                db.ref(`busTrips/${currentTripId}/endTime`).set(new Date().toISOString()),
+                db.ref(`busLocations/${assignedBus.id}`).remove(),
+                db.ref(`buses/${assignedBus.id}/activeTripId`).remove()
+            ]);
+            
+            if (boardedStudentsListener) {
+                boardedStudentsListener.ref.off('value', boardedStudentsListener.callback);
+                boardedStudentsListener = null;
+            }
+
+            currentTripId = null;
+            updateTripUI(false);
+            showToast("Trip Ended.");
+        } catch (error) {
+            showToast("Failed to end trip properly.", true);
+            console.error("End Trip Error:", error);
+        }
+    }
+    
+    function setBusStatus(status) {
+        if (currentTripId) {
+            db.ref(`busTrips/${currentTripId}/liveStatus`).set(status);
+        }
+
+        const onWayBtn = document.getElementById('on-way-btn');
+        const stopTrafficBtn = document.getElementById('stop-traffic-btn');
+
+        if (status === 'On Way') {
+            onWayBtn.className = "py-2 px-6 bg-blue-200 text-blue-800 font-semibold rounded-lg border-2 border-blue-500";
+            stopTrafficBtn.className = "py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent";
+        } else {
+            onWayBtn.className = "py-2 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg border-2 border-transparent";
+            stopTrafficBtn.className = "py-2 px-6 bg-yellow-200 text-yellow-800 font-semibold rounded-lg border-2 border-yellow-500";
+        }
+    }
+
+
+    function updateTripUI(isTripActive) {
+        document.getElementById('trip-status').textContent = isTripActive ? "Trip is LIVE" : "Trip is not active";
+        document.getElementById('trip-status').classList.toggle('text-green-600', isTripActive);
+        document.getElementById('start-trip-btn').classList.toggle('hidden', isTripActive);
+        document.getElementById('end-trip-btn').classList.toggle('hidden', !isTripActive);
+        document.getElementById('scan-qr-btn').classList.toggle('hidden', !isTripActive);
+        document.getElementById('student-list-section').classList.toggle('hidden', !isTripActive);
+        document.getElementById('announcement-section').classList.toggle('hidden', !isTripActive);
+        document.getElementById('manual-status-controls').classList.toggle('hidden', !isTripActive);
+        
+        if (isTripActive) {
+            setBusStatus('On Way');
+        }
+
+        if(!isTripActive) {
+            document.getElementById('student-list').innerHTML = `<li class="text-center text-gray-500">Trip not active.</li>`;
+            document.getElementById('student-count').textContent = '0';
+        }
+    }
+
+
+    // --- QR SCANNER & ATTENDANCE ---
+    function onScanSuccess(decodedText, decodedResult) {
+        html5QrCode.stop().then(() => {
+            document.getElementById('qr-reader-container').style.display = 'none';
+        }).catch(err => console.log("Failed to stop scanner", err));
+
+        const studentId = decodedText;
+        const student = allStudents.find(s => s.id === studentId);
+        
+        if (student) {
+            markStudentAsBoarded(student);
+        } else {
+            showToast(`QR Code invalid. Student not found.`, true);
+        }
+    }
+
+    function onScanFailure(error) { /* Do nothing for UX */ }
+    
+    async function markStudentAsBoarded(student) {
+        if (!currentTripId) {
+            showToast("Cannot mark attendance, trip is not active.", true);
+            return;
+        }
+
+        const studentRef = db.ref(`busTrips/${currentTripId}/boardedStudents/${student.id}`);
+        try {
+            await studentRef.set({
+                name: student.studentName,
+                boardedAt: new Date().toISOString()
+            });
+            showToast(`${student.studentName} successfully boarded!`);
+        } catch (error) {
+            showToast("Failed to save attendance. Check connection.", true);
+            console.error("Mark Boarded Error:", error);
+        }
+    }
+    
+    function setupStudentListListener() {
+        if (!currentTripId) return;
+        const boardedRef = db.ref(`busTrips/${currentTripId}/boardedStudents`);
+        const listenerCallback = snapshot => {
+            const boardedData = snapshot.val() || {};
+            renderMyStudentsList(boardedData);
+        };
+
+        boardedRef.on('value', listenerCallback);
+        boardedStudentsListener = { ref: boardedRef, callback: listenerCallback };
+    }
+
+    function renderMyStudentsList(boardedData = {}) {
+        const listEl = document.getElementById('student-list');
+        document.getElementById('student-count').textContent = myStudents.length;
+
+        if (myStudents.length > 0) {
+            listEl.innerHTML = myStudents.map(student => {
+                const isBoarded = !!boardedData[student.id];
+                const boardedTime = isBoarded ? new Date(boardedData[student.id].boardedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                return `
+                    <li class="p-3 border rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-3 ${isBoarded ? 'bg-green-50' : 'bg-gray-50'}">
+                        <div>
+                            <p class="font-bold">${student.studentName}</p>
+                            <p class="text-sm text-gray-500">${isBoarded ? `Boarded at ${boardedTime}` : 'Waiting for pickup'}</p>
+                        </div>
+                        <div class="flex gap-2 flex-wrap">
+                            <button onclick="setEtaForStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-blue-100 text-blue-700 rounded-full font-semibold hover:bg-blue-200">Set ETA</button>
+                            <button onclick="openChatWithStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-gray-200 rounded-full font-semibold hover:bg-gray-300">Message</button>
+                            <button onclick="callStudent('${student.id}', '${student.studentName}')" class="text-xs py-1 px-3 bg-gray-200 rounded-full font-semibold hover:bg-gray-300">Call</button>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+        } else {
+            listEl.innerHTML = `<li class="text-center text-gray-500">No students assigned to this bus.</li>`;
+        }
+    }
+    
+    // --- ETA & COMMUNICATION ---
+    async function setEtaForStudent(studentId, studentName) {
+        if (!currentTripId) return;
+        const minutes = prompt(`Set ETA in minutes for ${studentName}:`);
+        if (minutes && !isNaN(minutes) && minutes > 0) {
+            try {
+                await db.ref(`busTrips/${currentTripId}/studentETAs/${studentId}`).set({ eta: parseInt(minutes), setAt: Date.now() });
+                showToast(`ETA sent to ${studentName}.`);
+            } catch (error) {
+                showToast('Could not send ETA.', true);
+            }
+        } else if (minutes !== null) {
+            showToast('Please enter a valid number of minutes.', true);
+        }
+    }
+
+    function callStudent(studentId, studentName) {
+        const modal = document.getElementById('call-modal');
+        document.getElementById('call-modal-title').textContent = `Calling ${studentName}...`;
+        modal.classList.add('active');
+    }
+
+    const chatCallback = (snapshot) => {
+        const messagesContainer = document.getElementById('chat-messages');
+        if (!messagesContainer) return;
+        const messages = Object.values(snapshot.val() || {}).sort((a, b) => a.timestamp - b.timestamp);
+        messagesContainer.innerHTML = messages.map(msg => `<div class="chat-bubble ${msg.senderId === driver.id ? 'sent' : 'received'}">${msg.text}</div>`).join('');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    };
+    
+    function openChatWithStudent(studentId, studentName) {
+        const modal = document.getElementById('chat-modal');
+        document.getElementById('chat-header-title').textContent = `Chat with ${studentName}`;
+        document.getElementById('chat-messages').innerHTML = '';
+        modal.classList.add('active');
+        
+        const chatId = `${driver.id}_${studentId}`;
+        const chatRef = db.ref(`chats/${chatId}`);
+        if (currentChatListener) currentChatListener.ref.off('value', currentChatListener.callback);
+        
+        chatRef.on('value', chatCallback);
+        currentChatListener = { ref: chatRef, callback: chatCallback };
+
+        const chatForm = document.getElementById('chat-form');
+        const newForm = chatForm.cloneNode(true);
+        chatForm.parentNode.replaceChild(newForm, chatForm);
+
+        newForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const message = { senderId: driver.id, receiverId: studentId, text, timestamp: Date.now() };
+            await chatRef.push(message);
+            input.value = '';
+        });
+    }
+
+
+    // --- APP FLOW ---
+    async function runApp(loggedInUser) {
+        document.getElementById('login-overlay').classList.add('hidden');
+        document.querySelector('main').classList.remove('hidden');
+
+        try {
+            const [busesSnap, studentsSnap, staffSnap] = await Promise.all([
+                db.ref('buses').once('value'),
+                db.ref('students').once('value'),
+                db.ref('staff').once('value')
+            ]);
+            
+            driver = loggedInUser;
+            const allBuses = Object.values(busesSnap.val() || {});
+            allStudents = Object.values(studentsSnap.val() || {});
+            
+            assignedBus = allBuses.find(b => b.assignedDriverId === driver.id);
+
+            document.getElementById('driver-info').textContent = `Logged in as ${driver.staffName}`;
+            if(assignedBus) {
+                document.getElementById('bus-info').textContent = `Assigned Bus: ${assignedBus.busNumber} (${assignedBus.registration})`;
+                myStudents = allStudents.filter(s => s.transportInfo && s.transportInfo.busId === assignedBus.id);
+            } else {
+                document.getElementById('bus-info').textContent = "Not assigned to any bus.";
+                document.getElementById('start-trip-btn').disabled = true;
+            }
+            
+            // Event Listeners
+            document.getElementById('start-trip-btn').addEventListener('click', startTrip);
+            document.getElementById('end-trip-btn').addEventListener('click', endTrip);
+            document.getElementById('on-way-btn').addEventListener('click', () => setBusStatus('On Way'));
+            document.getElementById('stop-traffic-btn').addEventListener('click', () => setBusStatus('Stopped in Traffic'));
+
+            document.getElementById('scan-qr-btn').addEventListener('click', () => {
+                document.getElementById('qr-reader-container').style.display = 'flex';
+                html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } }, onScanSuccess, onScanFailure)
+                    .catch(err => showToast('Failed to start scanner.', true));
+            });
+            document.getElementById('close-scanner-btn').addEventListener('click', () => {
+                html5QrCode.stop().then(() => {
+                    document.getElementById('qr-reader-container').style.display = 'none';
+                }).catch(err => console.log("Failed to stop scanner", err));
+            });
+
+            document.getElementById('announcement-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if(!currentTripId) return;
+                const message = document.getElementById('announcement-message').value;
+                try {
+                    await db.ref(`busAnnouncements/${currentTripId}`).push({
+                        message: message,
+                        timestamp: Date.now(),
+                        voice: true
+                    });
+                    showToast("Announcement sent!");
+                    document.getElementById('announcement-message').value = '';
+                } catch(err) {
+                    showToast("Could not send announcement.", true);
+                }
+            });
+
+        } catch (error) {
+            console.error("Failed to load data:", error);
+            showToast("Could not load required data.", true);
+        }
+    }
+    
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        html5QrCode = new Html5Qrcode("qr-reader");
+
+        const form = document.getElementById('driver-login-form');
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const mobile = document.getElementById('driver-mobile').value;
+            const password = document.getElementById('driver-password').value;
+            
+            try {
+                const snapshot = await db.ref('staff').orderByChild('mobile').equalTo(mobile).once('value');
+                if (snapshot.exists()) {
+                    const staffData = snapshot.val();
+                    const foundDriver = Object.values(staffData).find(s => s.password === password && (s.role || '').toLowerCase().includes('driver'));
+                    
+                    if (foundDriver) {
+                        sessionStorage.setItem('loggedInUser', JSON.stringify(foundDriver));
+                        runApp(foundDriver);
+                    } else {
+                        showToast('Invalid credentials or not a Driver account.', true);
+                    }
+                } else {
+                    showToast('Mobile number not found.', true);
+                }
+            } catch (err) {
+                showToast('Login failed. Check connection.', true);
+                console.error(err);
+            }
+        });
+        
+        document.getElementById('logout-btn').addEventListener('click', logout);
+
+        let loggedInUser = null;
+        try {
+            const userData = sessionStorage.getItem('loggedInUser');
+            if (userData) loggedInUser = JSON.parse(userData);
+        } catch (e) {
+            sessionStorage.removeItem('loggedInUser');
+        }
+        
+        if (loggedInUser && (loggedInUser.role || '').toLowerCase().includes('driver')) {
+            runApp(loggedInUser);
+        } else {
+            document.getElementById('login-overlay').classList.remove('hidden');
+        }
+    });
+
+</script>
+
+
+<script src="./script.js"></script></body></html>
