@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Nss drive </title><meta name="title" content="Nss drive "><meta charset="UTF-8">
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>School driver </title><meta name="title" content="School driver "><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
   "imports": {}
 }</script></head><body>
@@ -125,7 +125,16 @@
     <div id="toast"></div>
 
     <!-- Modals -->
-    <div id="call-modal" class="modal"><div class="modal-content text-center"><h3 id="call-modal-title" class="text-2xl font-bold mb-4">Calling...</h3><button class="mt-4 w-full py-3 bg-red-600 text-white font-semibold rounded-lg" onclick="document.getElementById('call-modal').classList.remove('active')">End Call</button></div></div>
+    <div id="call-modal" class="modal">
+        <div class="modal-content text-center">
+            <div class="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-blue-100 animate-pulse mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-600" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"></path></svg>
+            </div>
+            <h3 id="call-modal-title" class="text-2xl font-bold mb-2">Calling...</h3>
+            <p class="text-gray-500 mb-6">Connecting your call</p>
+            <button class="w-full py-3 bg-red-600 text-white font-semibold rounded-lg" onclick="endCall()">End Call</button>
+        </div>
+    </div>
     <div id="chat-modal" class="modal">
         <div class="modal-content">
             <div id="chat-header" class="flex justify-between items-center">
@@ -143,6 +152,7 @@
             </form>
         </div>
     </div>
+    <audio id="call-sound" src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg" preload="auto" loop=""></audio>
 
 
 <script>
@@ -373,6 +383,14 @@
     }
     
     // --- ETA & COMMUNICATION ---
+    function endCall() {
+        const modal = document.getElementById('call-modal');
+        const sound = document.getElementById('call-sound');
+        sound.pause();
+        sound.currentTime = 0;
+        modal.classList.remove('active');
+    }
+
     async function setEtaForStudent(studentId, studentName) {
         if (!currentTripId) return;
         const minutes = prompt(`Set ETA in minutes for ${studentName}:`);
@@ -390,7 +408,9 @@
 
     function callStudent(studentId, studentName) {
         const modal = document.getElementById('call-modal');
+        const sound = document.getElementById('call-sound');
         document.getElementById('call-modal-title').textContent = `Calling ${studentName}...`;
+        sound.play().catch(e => console.error("Audio play failed:", e));
         modal.classList.add('active');
     }
 
@@ -550,6 +570,5 @@
     });
 
 </script>
-
 
 <script src="./script.js"></script></body></html>
